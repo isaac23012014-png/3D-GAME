@@ -1,4 +1,4 @@
-name: Build Jogo 3D para Debian
+name: Build Jogo 3D para Debian e Windows
 
 on:
   push:
@@ -6,9 +6,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-3d-linux:
+  build-debian:
     runs-on: ubuntu-latest
-
     steps:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
@@ -18,29 +17,56 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Instalar dependências 3D e empacotamento
+      - name: Instalar dependências no Linux
         run: |
           sudo apt-get update
           sudo apt-get install -y libgl1-mesa-dev libx11-dev libxxf86vm-dev
           python -m pip install --upgrade pip
           pip install panda3d gltf pyinstaller
 
-      - name: Baixar vários modelos 3D gratuitos
+      - name: Baixar modelos 3D gratuitos
         run: python scripts/build_3d_game.py --download-only
 
-      - name: Compilar executável 3D para Linux
+      - name: Compilar executável para Debian
         run: |
-          pyinstaller --onefile --windowed \
-            --add-data "assets:assets" \
-            --name Jogo3DDebian \
-            scripts/build_3d_game.py
+          pyinstaller --onefile --windowed --add-data "assets:assets" --name Jogo3DDebian scripts/build_3d_game.py
           mkdir -p entrega-debian
           cp dist/Jogo3DDebian entrega-debian/
           chmod +x entrega-debian/Jogo3DDebian
           tar -czvf Jogo3D-Debian.tar.gz entrega-debian/
 
-      - name: Enviar pacote final para Artifacts
+      - name: Publicar pacote do Debian
         uses: actions/upload-artifact@v4
         with:
-          name: Jogo3D-Debian-Pacote
+          name: Jogo3D-Debian
           path: Jogo3D-Debian.tar.gz
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar dependências no Windows
+        run: |
+          python -m pip install --upgrade pip
+          pip install panda3d gltf pyinstaller
+
+      - name: Baixar modelos 3D gratuitos
+        run: python scripts/build_3d_game.py --download-only
+
+      - name: Compilar executável para Windows
+        run: |
+          pyinstaller --onefile --windowed --add-data "assets;assets" --name Jogo3DWindows scripts/build_3d_game.py
+          Compress-Archive -Path dist\Jogo3DWindows.exe -DestinationPath Jogo3D-Windows.zip
+
+      - name: Publicar pacote do Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jogo3D-Windows
+          path: Jogo3D-Windows.zip
